@@ -1,18 +1,233 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/icons/computer.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="A classic Windows 95 desktop with BIOS startup and CRT power-on."
-    />
-    <title>Starting MS-DOS...</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#03060b" />
+    <title>anokhinvadim</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="wait">
+    <div id="load" role="status"><i></i><p>Открываю портал…</p></div>
+
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <div id="speech" role="status" hidden><svg aria-hidden="true"></svg><p></p></div>
+
+    <main id="intro" inert>
+      <h1 id="greeting">Привет! Спасибо, что заглянул ко мне на страничку! Давай проведу тебе экскурсию.</h1>
+      <button id="go" type="button"><span>Поехали</span></button>
+    </main>
+
+    <div id="home" hidden>
+      <header>
+        <a class="name" href="/">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path class="fur" d="M24.0 14.1Q25.1 12.9 26.0 12.1Q26.3 13.7 26.8 14.3Q28.1 13.4 29.4 12.1Q29.2 14.4 29.6 15.1Q31.0 14.4 32.0 14.2Q31.9 15.6 32.1 16.3Q33.6 15.9 35.1 15.4Q34.3 17.2 34.4 18.0Q36.0 17.8 37.9 17.3Q36.3 19.3 36.3 20.0Q37.9 20.1 39.1 20.4Q38.0 21.6 37.8 22.3Q39.3 22.8 41.1 23.0Q39.1 24.2 38.8 24.9Q40.2 25.6 41.0 26.3Q39.8 27.0 39.3 27.6Q40.6 28.6 43.1 29.4Q41.0 29.9 40.4 30.4Q41.5 31.5 43.3 32.7Q40.5 32.7 39.8 33.1Q40.7 34.4 41.3 35.5Q39.5 35.4 38.8 35.7Q39.4 37.1 40.3 38.6Q37.9 37.8 37.1 38.0Q37.5 39.5 37.3 40.5Q35.9 40.0 35.1 40.0Q35.1 41.6 35.2 43.1Q33.5 41.8 32.7 41.7Q32.4 43.2 32.4 45.1Q30.7 43.2 30.0 42.9Q29.3 44.4 28.7 45.4Q27.7 44.0 27.0 43.7Q26.1 45.0 25.4 46.6Q24.6 44.4 24.0 43.9Q22.9 45.1 21.9 45.6Q21.5 44.3 21.0 43.7Q19.6 44.6 18.4 45.6Q18.4 43.6 18.0 42.9Q16.5 43.6 14.8 44.8Q15.6 42.4 15.3 41.7Q13.7 42.1 12.4 42.3Q13.0 40.8 12.9 40.0Q11.2 40.2 9.3 40.6Q10.8 38.7 10.9 38.0Q9.2 37.9 8.1 37.5Q9.1 36.4 9.2 35.7Q7.6 35.2 6.0 34.9Q7.8 33.8 8.2 33.1Q6.6 32.4 4.6 31.9Q7.1 31.0 7.6 30.4Q6.2 29.4 6.5 28.6Q8.1 28.1 8.7 27.6Q7.6 26.5 6.2 25.4Q8.6 25.3 9.2 24.9Q8.4 23.6 8.1 22.6Q9.5 22.6 10.2 22.3Q9.6 20.9 9.0 19.5Q11.0 20.2 11.7 20.0Q11.4 18.5 10.7 16.7Q12.9 18.0 13.6 18.0Q13.6 16.4 13.8 15.2Q15.1 16.2 15.9 16.3Q16.2 14.8 16.3 13.0Q17.7 14.8 18.4 15.1Q19.0 13.6 19.7 12.9Q20.5 14.0 21.2 14.3Q22.0 13.0 22.7 11.7Q23.4 13.6 24.0 14.1Z" />
+            <g class="eyes"><rect x="16.6" y="25" width="4.2" height="9" rx="2.1" /><rect x="27.2" y="25" width="4.2" height="9" rx="2.1" /></g>
+            <g class="hat">
+              <path class="cloth" d="M11.5 17.5C14 8.500 21 2.500 28.500 3.200c5 .5 8.500 3.300 10 6.800-2.500-1-4.300-.8-5.500.5 1.300 2.200 2.200 4.500 2.600 7z" />
+              <rect class="trim" x="8.500" y="14.200" width="30" height="7" rx="3.500" /><circle class="trim" cx="39.500" cy="11.500" r="4" />
+            </g>
+            <g class="tuft"><path d="M24 13C24 8 25 6 27 5" /><circle class="trim" cx="28" cy="5" r="3.200" /></g>
+          </svg>
+          anokhinvadim
+        </a>
+        <canvas id="beam" width="300" height="190" aria-hidden="true"></canvas>
+        <nav aria-label="Разделы">
+          <a href="#about" data-sign="Тут я рассказываю о себе" data-say="Ща познакомлю, жми!" data-more="Он нормальный, честно|Ну жми, он стесняется!">Кто я</a>
+          <a href="#experience" data-sign="Тут о моём опыте" data-say="Он много чего повидал…" data-more="Я сам половину не видел|Опыт копится, а ты всё ждёшь">Опыт</a>
+          <a href="#stack" data-sign="Тут мои инструменты" data-say="Я тоже в стеке, если что" data-more="Там буквы всякие умные|Я там между строк, поищи">Стек</a>
+        </nav>
+      </header>
+      <main id="hero" data-hello="Вернулись!">
+        <button id="shoo" type="button" aria-label="Убрать табличку" hidden></button>
+      <p id="board" class="quiet">Если что, я Шуша! <span>Покажу тут всё и расскажу обо всём</span></p>
+        <h1 id="title">anokhinvadim</h1>
+        <p id="note">Оставил Шушу за главного. Надеюсь, не зря. <br>Кормить не нужно, питается вашими <em>улыбками</em> и <em>удивлением</em>.</p>
+      </main>
+    </div>
+    <main id="about" data-hello="Вот тут он и живёт" tabindex="-1" hidden>
+      <h1>vadim</h1>
+      <p id="who" data-say="Лучшая планета на свете! Других я, правда, не видел|Он её сам сделал, от и до!"><b>Вадим, 21 год. <span>Fullstack-разработчик, 4 года в пути</span></b> Кто-то после работы отдыхает от кода, <br>а я сделал <em>планету</em> и поселил на ней <em>Шушу</em>.</p>
+      <ul id="facts">
+        <li><button type="button" data-say="Серьёзная компания. И задачи серьёзные|Миллионы людей каждый день. Вот это масштаб!|Жми, слетаем туда!">Яндекс</button></li>
+        <li><button type="button" data-say="Там было весело. И страшно|Но больше весело!|Жми, слетаем туда!">Стартап</button></li>
+        <li><button type="button" data-say="Сам себе начальник!|И сам себе подчинённый…|Жми, слетаем туда!">Фриланс</button></li>
+        <li><button type="button" data-say="Это он для города старался|Серьёзные дела, между прочим|Жми, слетаем туда!">Муниципальные проекты</button></li>
+        <li><button type="button" data-say="Опять кодит… Любит он это дело|Очень любит. Я проверял" aria-label="Дом, тут кодит">Дом</button></li>
+        <li><button type="button" data-say="Опять кодит… Любит он это дело|Очень любит. Я проверял" aria-label="Домик"></button></li>
+      </ul>
+      <button id="back" class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <main id="experience" data-hello="Куда едем?" tabindex="-1" hidden>
+      <h1>Опыт</h1>
+      <p>Подъёмник не завезли, катаемся на указателях</p>
+      <ul id="stops">
+        <li><a href="#yandex" data-say="Серьёзная компания. И задачи серьёзные|Миллионы людей каждый день. Вот это масштаб!">Яндекс</a></li>
+        <li><a href="#startup" data-say="Там было весело. И страшно|Но больше весело!">Стартап</a></li>
+        <li><a href="#freelance" data-say="Сам себе начальник!|И сам себе подчинённый…">Фриланс</a></li>
+        <li><a href="#city" data-say="Это он для города старался|Серьёзные дела, между прочим">Муниципальные проекты</a></li>
+      </ul>
+      <button class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <main id="yandex" class="job" data-hello="Ого, вот это высотка!" tabindex="-1" hidden>
+      <article class="stop">
+        <p class="kind">Остановка 1 из 4</p>
+        <h1>Яндекс</h1>
+        <p class="role">Лавка, веб-разработка, AI &amp;&nbsp;Search</p>
+        <p>Спрашиваешь у&nbsp;Лавки, чего взять к&nbsp;чаю, а&nbsp;отвечает <span class="solid">ИИ-ассистент</span>. Я&nbsp;был в&nbsp;команде, которая его делает. Ещё занимался заданиями, где за&nbsp;разговоры с&nbsp;ассистентом дают монетки.</p>
+        <p>Что из&nbsp;этого моё? <button class="nda" type="button" aria-label="Раскопать" data-truth="Лопата не поможет, это NDA" data-say="Не копай! Там NDA…" data-done="Я же говорил!"><span class="truth">Лопата не&nbsp;поможет, это NDA</span><span class="snow">раскопать</span></button></p>
+        <ul class="shots">
+          <li><button type="button" data-say="Я спросил про печенье. Он понял!"><img src="/yandex/assistant.webp" width="590" height="1280" alt="Экран Лавка AI: ассистент предлагает рецепты и подборки" decoding="async"></button></li>
+          <li><button type="button" data-say="С ним можно голосом. Я стеснялся"><img src="/yandex/voice.webp" width="590" height="1280" alt="Голосовой режим: ассистент слушает и собирает корзину" decoding="async"></button></li>
+          <li><button type="button" data-coins data-say="Монетки! Лови, лови!"><img src="/yandex/coins.webp" width="590" height="1280" alt="Экран заданий: за них дают монетки, монетки меняют на призы" decoding="async"></button></li>
+        </ul>
+        <p class="out"><button class="begin" type="button">Собрать заказ</button> <a href="https://lavka.yandex.ru/" target="_blank" rel="noopener">Открыть Лавку <span aria-hidden="true">↗</span></a></p>
+      </article>
+      <section class="game" aria-label="Игра «Собери заказ»" hidden>
+        <div class="play">
+          <p class="top"><span class="money"><i></i><b>0</b></span><span><span class="time">45</span> сек</span></p>
+          <div class="bar"><i></i></div>
+          <p class="ask"></p>
+          <ul class="list"></ul>
+          <p class="hint">Двигай пакет и лови только то, что в&nbsp;заказе. За&nbsp;лишнее минус секунда</p>
+          <button class="stop-game" type="button">Хватит</button>
+        </div>
+        <div class="end" hidden>
+          <p class="money"><i></i><b class="result">0</b></p>
+          <p class="best"></p>
+          <p><button class="again" type="button">Ещё раз</button> <button class="enough" type="button">К&nbsp;рассказу</button></p>
+        </div>
+      </section>
+      <dialog class="zoom" aria-label="Экран крупно"><img alt=""><button type="button" aria-label="Закрыть">×</button></dialog>
+      <button class="thing bag" type="button" aria-label="Пакет из Лавки" data-say="Сыграем? Жми на пакет!"></button>
+      <div class="ways" role="navigation" aria-label="Куда дальше">
+        <a class="next" href="#startup" data-say="Погнали, там ракета!"><span>Дальше: </span>Стартап</a>
+        <a class="all" href="#experience" data-say="Обратно? А я только разогнался">Весь опыт</a>
+      </div>
+      <button class="thing" type="button" aria-label="Высотка" data-say="Тут в каждом окне кто-то кодит|Я считал окна. Сбился"></button>
+      <button class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <main id="startup" class="job" data-hello="Ракета тёплая. Недавно летала" tabindex="-1" hidden>
+      <article class="stop">
+        <p class="kind">Остановка 2 из 4</p>
+        <h1>Стартап</h1>
+        <p class="role">Спаффи, фулстек</p>
+        <p>Проспал тему в&nbsp;школе, открыл Спаффи, посмотрел короткое видео, порешал задачки, вроде понял. Вот такой сервис, а&nbsp;я&nbsp;его пилил.</p>
+        <p>Росли бешено, вышли сразу на&nbsp;весь СНГ, работы было по&nbsp;горло. Код ещё ладно, а&nbsp;вот от&nbsp;вопросов типа «а&nbsp;что, если учитель создаст кучу уроков и&nbsp;все они будут конфликтовать?» реально болела голова.</p>
+        <fieldset class="roles">
+          <legend>Чьими глазами смотрим</legend>
+          <label><input type="radio" name="role" checked data-say="Видео на три минуты. Даже я досмотрел!"><span>Ученик</span></label>
+          <label><input type="radio" name="role" data-say="76 процентов! Родители спят спокойно"><span>Родитель</span></label>
+          <label><input type="radio" name="role" data-say="Кнопка «Скучно». Жёстко, но честно"><span>Учитель</span></label>
+        </fieldset>
+        <div class="desk" data-role="0">
+          <button class="laptop" type="button" aria-label="Открыть экран крупно">
+            <img class="on" src="/startup/student.webp" width="1500" height="932" alt="Спаффи глазами ученика: короткое видео по теме и прогресс раздела" decoding="async">
+            <img src="/startup/parent.webp" width="1500" height="932" alt="Спаффи глазами родителя: прогресс ребёнка, цели на неделю и достижения" decoding="async" aria-hidden="true">
+            <img src="/startup/teacher.webp" width="1500" height="932" alt="Спаффи глазами учителя: ученики, календарь занятий и домашние задания" decoding="async" aria-hidden="true">
+          </button>
+        </div>
+        <p class="out"><button class="begin" type="button">Запустить ракету</button> <a href="https://spaffy.ru/" target="_blank" rel="noopener">Открыть Спаффи <span aria-hidden="true">↗</span></a></p>
+      </article>
+      <section class="game" aria-label="Игра «Крайний случай»" hidden>
+        <div class="play">
+          <p class="top"><span class="count"></span><span class="hearts" role="img"></span></p>
+          <div class="bar"><i></i></div>
+          <p class="case" tabindex="-1"></p>
+          <ul class="answers"></ul>
+          <p class="why" role="status"></p>
+          <p class="foot"><button class="next-case" type="button" hidden>Дальше</button> <button class="stop-game" type="button">Хватит</button></p>
+        </div>
+        <div class="end" hidden>
+          <p class="result"></p>
+          <p class="score"></p>
+          <p><button class="again" type="button">Ещё раз</button> <button class="enough" type="button">К&nbsp;рассказу</button></p>
+        </div>
+      </section>
+      <dialog class="zoom wide" aria-label="Экран крупно"><img alt=""><button type="button" aria-label="Закрыть">×</button></dialog>
+      <button class="thing pal" type="button" aria-label="Спаффи" data-say="Это Спаффи. Жми, он зовёт играть!|Очки не снимает. Я просил"></button>
+      <div class="ways" role="navigation" aria-label="Куда дальше">
+        <a class="next" href="#freelance" data-say="Там палатка. И вай-фай ловит!"><span>Дальше: </span>Фриланс</a>
+        <a class="prev" href="#yandex" data-say="Забыл чего? Вернёмся!"><span>Назад: Яндекс</span></a>
+        <a class="all" href="#experience" data-say="Обратно так обратно. Держись за шапку!">Весь опыт</a>
+      </div>
+      <button class="thing" type="button" aria-label="Ракета" data-say="Топлива маловато. Заправим?|Стартап же. Как без ракеты"></button>
+      <button class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <main id="freelance" class="job" data-hello="Тсс, тут человек работает" tabindex="-1" hidden>
+      <article class="stop">
+        <p class="kind">Остановка 3 из 4</p>
+        <h1>Фриланс</h1>
+        <p class="role">Фулстек, проекты на заказ</p>
+        <p>Делал проекты для бизнеса из&nbsp;разных сфер: медицина, недвижимость, строительство, реклама, производство, кейтеринг. С&nbsp;этими четырьмя компаниями работал плотнее всего.</p>
+        <fieldset class="roles">
+          <legend>Какой сайт показать</legend>
+          <label><input type="radio" name="site" checked data-say="Во улыбка! А у меня рта нет"><span>iDent</span></label>
+          <label><input type="radio" name="site" data-say="Офис с видом на снег. Беру!"><span>К35</span></label>
+          <label><input type="radio" name="site" data-say="Кролик! Почти родня"><span>АМФ</span></label>
+          <label><input type="radio" name="site" data-say="Каска на шапку не лезет!"><span>Армада</span></label>
+        </fieldset>
+        <div class="deck">
+          <button type="button" data-at="0" data-name="сайт стоматологии">
+            <span class="window"><span class="page"><img src="/freelance/ident.webp" width="1200" height="2283" alt="Сайт стоматологии: врач на весь экран, направления, акции и команда" decoding="async"></span></span>
+            <span class="phone"><span class="page"><img src="/freelance/ident-m.webp" width="390" height="3060" alt="" decoding="async"></span></span>
+          </button>
+          <button type="button" data-at="1" data-name="сайт бизнес-центра">
+            <span class="window"><span class="page"><img src="/freelance/k35.webp" width="1200" height="2808" alt="Сайт бизнес-центра: фасад, карточки свободных офисов и преимущества" decoding="async"></span></span>
+            <span class="phone"><span class="page"><img src="/freelance/k35-m.webp" width="390" height="3000" alt="" decoding="async"></span></span>
+          </button>
+          <button type="button" data-at="2" data-name="сайт рекламного агентства">
+            <span class="window"><span class="page"><img src="/freelance/amf.webp" width="1200" height="2883" alt="Сайт рекламного агентства: разноцветный кролик и надпись «Жарим с гарантией»" decoding="async"></span></span>
+            <span class="phone"><span class="page"><img src="/freelance/amf-m.webp" width="390" height="2800" alt="" decoding="async"></span></span>
+          </button>
+          <button type="button" data-at="3" data-name="сайт строительной компании">
+            <span class="window"><span class="page"><img src="/freelance/armada.webp" width="1200" height="3517" alt="Сайт строительной компании: стройка, услуги и виды объектов" decoding="async"></span></span>
+            <span class="phone"><span class="page"><img src="/freelance/armada-m.webp" width="390" height="3350" alt="" decoding="async"></span></span>
+          </button>
+        </div>
+      </article>
+      <button class="thing pal" type="button" aria-label="Костёр" data-say="Грей лапы. Дедлайн подождёт|Зефирка моя, если что" data-done="Ух! Чуть шапку не подпалил"></button>
+      <dialog class="zoom tall" aria-label="Сайт целиком"><img alt=""><button type="button" aria-label="Закрыть">×</button></dialog>
+      <div class="ways" role="navigation" aria-label="Куда дальше">
+        <a class="next" href="#city" data-say="Поехали в город, часы сверим"><span>Дальше: </span>Муниципальные проекты</a>
+        <a class="prev" href="#startup" data-say="К Спаффи? Он будет рад!"><span>Назад: Стартап</span></a>
+        <a class="all" href="#experience" data-say="Ладно, но потом ещё раз сюда">Весь опыт</a>
+      </div>
+      <button class="thing" type="button" aria-label="Палатка" data-say="Ноут есть, палатка есть. Работаем!|Офис мечты, я считаю"></button>
+      <button class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <main id="city" class="job" data-hello="Вытирай лапы, тут прилично" tabindex="-1" hidden>
+      <article class="stop">
+        <p class="kind">Остановка 4 из 4</p>
+        <h1>Муниципальные проекты</h1>
+        <p class="role">Библиотеки Первомайского района, Новосибирск</p>
+        <p>Сайт библиотек работает с&nbsp;2008&nbsp;года, за&nbsp;это время в&nbsp;нём накопилось около 16&nbsp;тысяч страниц. Работа была долгой и&nbsp;кропотливой, зато теперь он&nbsp;выглядит современно.</p>
+        <button class="cinema" type="button" data-say="Кино показывают! Попкорна бы">
+          <video data-src="/city/loop.mp4" poster="/city/poster.webp" width="1120" height="630" muted loop playsinline preload="none" aria-hidden="true"></video>
+          <span><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.500V12.500L11 7Z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg> Ролик со&nbsp;звуком</span>
+        </button>
+        <ul class="reel" aria-label="Страницы сайта">
+          <li><button type="button" data-page="main" data-size="1200x2782" data-small="390x5200" data-about="Главная страница: поиск, новости, афиша и новые книги"><img src="/city/main-s.webp" width="320" height="200" alt="" decoding="async"><span>Главная</span></button></li>
+          <li><button type="button" data-page="uslugi" data-size="1200x2159" data-small="390x3300" data-about="Страница услуг библиотек"><img src="/city/uslugi-s.webp" width="320" height="200" alt="" decoding="async"><span>Услуги</span></button></li>
+          <li><button type="button" data-page="afisha" data-size="1200x2139" data-small="390x3200" data-about="Афиша с календарём на месяц"><img src="/city/afisha-s.webp" width="320" height="200" alt="" decoding="async"><span>Афиша</span></button></li>
+          <li><button type="button" data-page="kraj" data-size="1200x2062" data-small="390x3200" data-about="Раздел о родном крае"><img src="/city/kraj-s.webp" width="320" height="200" alt="" decoding="async"><span>Краеведение</span></button></li>
+          <li><button type="button" data-page="vivat" data-size="1200x1223" data-small="390x2500" data-about="Раздел «Виват, книга!» с подборками по возрасту"><img src="/city/vivat-s.webp" width="320" height="200" alt="" decoding="async"><span>Книги</span></button></li>
+        </ul>
+        <p class="out"><a href="https://bibliotekino.ru/" target="_blank" rel="noopener">Открыть сайт <span aria-hidden="true">↗</span></a></p>
+      </article>
+      <button class="thing pal" type="button" aria-label="Стопка книг" data-say="Я тут на второй странице|Осталось всего ничего: шестнадцать тысяч" data-done="Ой. А где я остановился?"></button>
+      <dialog class="zoom film" aria-label="Ролик о сайте"><video data-src="/city/promo.mp4" width="1600" height="900" controls playsinline preload="none"></video><button type="button" aria-label="Закрыть">×</button></dialog>
+      <dialog class="zoom tall" aria-label="Страница целиком"><img alt=""><button type="button" aria-label="Закрыть">×</button></dialog>
+      <div class="ways" role="navigation" aria-label="Куда дальше">
+        <a class="prev" href="#freelance" data-say="Опять в палатку? Я за!"><span>Назад: Фриланс</span></a>
+        <a class="all" href="#experience" data-say="Снег кончился. На второй круг?">Весь опыт</a>
+      </div>
+      <button class="thing" type="button" aria-label="Ратуша" data-say="Часы, кстати, настоящие!|Солидно тут. Я даже причесался"></button>
+      <button class="back" type="button"><span aria-hidden="true">↑</span> На главную</button>
+    </main>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
