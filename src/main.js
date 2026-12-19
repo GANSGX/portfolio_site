@@ -6,6 +6,7 @@ import { createCity } from "./city.js";
 import { createFreelance } from "./freelance.js";
 import { createLife } from "./life.js";
 import { createSpeech } from "./speech.js";
+import { createStack } from "./stack.js";
 import { createStartup } from "./startup.js";
 import { createYandex } from "./yandex.js";
 
@@ -86,7 +87,7 @@ let cameFrom = "home";
 let aimed = null; // на какую стрелку навёлся гость
 let room = "home", want = "home", flying = false, flown = false;
 const STOPS = ["yandex", "startup", "freelance", "city"]; // порядок как у указателей на столбе
-const rooms = { home: $("hero"), about: $("about"), experience: $("experience"), ...Object.fromEntries(STOPS.map((id) => [id, $(id)])) };
+const rooms = { home: $("hero"), about: $("about"), experience: $("experience"), stack: $("stack"), ...Object.fromEntries(STOPS.map((id) => [id, $(id)])) };
 const isStop = (id) => STOPS.includes(id);
 const wanted = () => (location.hash.slice(1) in rooms ? location.hash.slice(1) : "home");
 function reveal(next) {
@@ -116,7 +117,7 @@ function go2(next, now) {
   rooms.home.inert = true;
   document.body.classList.add("away");
   speech.hush();
-  const line = isStop(room) ? (isStop(from) ? (STOPS.indexOf(room) < STOPS.indexOf(from) ? "Задний ход!" : "Едем дальше!") : "Держись!") : room === "experience" ? (isStop(from) ? "К началу трассы!" : "Погнали!") : room === "about" ? (from === "home" ? "За мной!" : "Назад к домику!") : "";
+  const line = isStop(room) ? (isStop(from) ? (STOPS.indexOf(room) < STOPS.indexOf(from) ? "Задний ход!" : "Едем дальше!") : "Держись!") : room === "stack" ? "На башню!" : room === "experience" ? (isStop(from) ? "К началу трассы!" : "Погнали!") : room === "about" ? (from === "home" ? "За мной!" : "Назад к домику!") : "";
   if (!now && line) speech.say(line, stage.mouth(true), 0.75);
   aimed = null;
   stage.travel(isStop(room) ? "job" : room, { brief: flown, now, stop: isStop(room) ? STOPS.indexOf(room) : undefined });
@@ -129,9 +130,10 @@ function landed() {
   reveal(where);
   const about = where === "about";
   // Если гость ничего не трогает, Шуша сам покажет на домик
-  life.arrive(rooms[where].dataset.hello, about && !reduced.matches && from === "home" ? 1.7 : isStop(where) || where === "experience" ? 0.4 : 0.9, about ? [[3.8, facts.at(-1).dataset.say.split("|")[0], () => stage.code(4)]] : []);
+  life.arrive(rooms[where].dataset.hello, about && !reduced.matches && from === "home" ? 1.7 : isStop(where) || where === "experience" || where === "stack" ? 0.4 : 0.9, about ? [[3.8, facts.at(-1).dataset.say.split("|")[0], () => stage.code(4)]] : []);
   if (about) requestAnimationFrame(() => requestAnimationFrame(coverFacts));
   if (where === "about") flown = true;
+  else if (where === "stack") stations.stack.cover();
   else if (where !== "home") requestAnimationFrame(() => requestAnimationFrame(isStop(where) ? coverThing : coverStops));
   else if (stage.placard && offered) { coverBoard(); shoo.hidden = false; }
 }
@@ -286,8 +288,8 @@ function darken() {
 }
 for (const item of items) {
   item.addEventListener("click", (event) => {
-    event.preventDefault(); // раздела «Стек» пока нет
-    if (item.hash.slice(1) in rooms) open(item.hash.slice(1));
+    event.preventDefault();
+    open(item.hash.slice(1));
   });
   item.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { touch(item); showSign(item, 70); } });
   // Запас времени, чтобы между соседними пунктами табличка не дёргалась
@@ -347,7 +349,7 @@ for (const link of [...stops, ...ways]) {
 // ---------- Место работы: высотку, ракету, палатку и ратушу можно потрогать ----------
 const things = [...document.querySelectorAll(".thing:not(.bag):not(.pal)")];
 const guide = { say: (lines) => { if (stage && !flying) life.fact(lines); }, stage: () => stage, calm: reduced, talk: (line) => life.arrive(line, 0), quiet: () => { if (!flying) { life.leave(); life.start(); speech.hush(); } } };
-const stations = { yandex: createYandex(rooms.yandex, guide), startup: createStartup(rooms.startup, guide), freelance: createFreelance(rooms.freelance, guide), city: createCity(rooms.city, guide) };
+const stations = { yandex: createYandex(rooms.yandex, guide), startup: createStartup(rooms.startup, guide), freelance: createFreelance(rooms.freelance, guide), city: createCity(rooms.city, guide), stack: createStack(rooms.stack, guide) };
 function coverThing() {
   if (!stage || !isStop(room) || rooms[room].hidden) return;
   const slots = stage.ways();
@@ -454,6 +456,7 @@ try {
     onFlip: life.flip,
     onFly: (what) => { if (what === "off") speech.hush(); else speech.say("О, вот она где!", stage.mouth(true), 0.8); },
     onArrived: landed,
+    onBlock: stations.stack.block,
   });
   if (import.meta.env.DEV) window.__stage = stage; // для проверок, в сборку не попадает
 } catch (error) {
@@ -463,9 +466,9 @@ try {
 if (stage) {
   // Пока висит заставка, один раз рисуем рассказы остановок, иначе браузер делает это на посадке и кадр замирает
   document.body.classList.add("ready", "warm");
-  for (const id of STOPS) rooms[id].hidden = false;
+  for (const id of [...STOPS, "stack"]) rooms[id].hidden = false;
   for (let n = 0; n < 4; n++) await new Promise(requestAnimationFrame);
-  for (const id of STOPS) rooms[id].hidden = true;
+  for (const id of [...STOPS, "stack"]) rooms[id].hidden = true;
   document.body.classList.remove("warm");
 }
 document.body.classList.remove("wait");

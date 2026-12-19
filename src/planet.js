@@ -256,7 +256,11 @@ export function createPlanet({ newYear, weak }) {
     return [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([x, y]) => new THREE.Vector3((x * w) / 2, y * h, z).applyMatrix4(what.matrixWorld));
   };
   const tiny = ball(newYear, true);
-  for (const [side, back, size] of [[0.5, 0.3, 1.02], [0.74, 0.08, 0.74], [0.3, 0.55, 0.8], [-0.98, 0.02, 0.6]]) fir(plant(side, back), size, newYear);
+  const firs = [[0.5, 0.3, 1.02], [0.74, 0.08, 0.74], [0.3, 0.55, 0.8], [-0.98, 0.02, 0.6]].map(([side, back, size]) => {
+    const tree = plant(side, back);
+    fir(tree, size, newYear);
+    return tree;
+  });
 
   const air = smoke();
   air.points.position.copy(home.chimney);
@@ -265,7 +269,7 @@ export function createPlanet({ newYear, weak }) {
   root.add(puff(dust, newYear ? "#eef5ff" : "#b9b6bd"));
 
   const REST = 0.16; // сугроб в покое
-  let hit = -99, height = REST, speed = 0, full = REST;
+  let hit = -99, height = REST, speed = 0, rest = REST, full = REST;
   const lampAt = new THREE.Vector3(), warm = new THREE.Color(), cold = new THREE.Color("#8fc8ff");
   let code = 0, codes = false;
   return {
@@ -273,7 +277,12 @@ export function createPlanet({ newYear, weak }) {
     uPixel: air.uniforms.uPixel,
     code(on) { codes = on; },
     // index: номер места работы, -1: домик, -2: ничего, просто снежный холмик
-    dress(index) {
+    // flat: сугроба почти нет, на ровном стоит башня
+    dress(index, flat) {
+      rest = full = flat ? 0.02 : REST;
+      if (flat) height = rest;
+      mound.visible = !flat;
+      firs.forEach((tree, i) => { tree.visible = !flat || i > 1; });
       spot.visible = false;
       [spot, thing] = index < 0 ? [yard, home] : sites[index];
       spot.visible = index > -2;
@@ -344,10 +353,10 @@ export function createPlanet({ newYear, weak }) {
     hit(t, power, deep) {
       hit = t;
       dust.uPower.value = power;
-      full = deep ? 0.78 : REST;
+      full = deep ? 0.78 : rest;
       speed += deep ? 9 : -2.5;
     },
-    settle() { full = REST; },
+    settle() { full = rest; },
     get ground() { return height - 0.05; },
     step(dt) {
       code = THREE.MathUtils.damp(code, codes ? 1 : 0, 7, dt);

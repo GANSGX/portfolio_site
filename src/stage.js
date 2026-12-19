@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { createBlocks } from "./blocks.js";
 import { createFloor } from "./floor.js";
 import { setFurDetail } from "./fur.js";
 import { createLetters } from "./letters.js";
@@ -16,16 +17,18 @@ import { board, slab, dyed } from "./wood.js";
 
 const { clamp, damp, lerp, smoothstep, smootherstep } = THREE.MathUtils;
 
-// Места: home: буквы имени, about: планета с домиком, experience: начало трассы по местам работы, job: остановка на ней, last: прошлая остановка, пока он едет к следующей.
+// Места: home: буквы имени, about: планета с домиком, experience: начало трассы по местам работы, job: остановка на ней, last: прошлая остановка, пока он едет к следующей, stack: башня из кубиков.
 // Планета висит глубоко под главной, камера правда падает к ней. Глубины трассы и остановок выбираются перед каждым полётом
-const DROP = 46, GAP = 30, DEPTH = { home: 0, about: DROP, experience: GAP, job: GAP * 2, last: GAP };
+const DROP = 46, GAP = 30, DEPTH = { home: 0, about: DROP, experience: GAP, job: GAP * 2, last: GAP, stack: GAP };
+const HILL = 1.7, BASE = -0.1; // под башней планета крупнее, а сама башня чуть утоплена в снег
 const STOPS = 4, ALL = 4; // столько первых указателей ведут к местам работы, следом лежит доска «Весь опыт»
 const HIT = 2.25, OUT = 3.15, LIFT = 1.4; // секунды: воткнулся в сугроб, выпрыгнул, а обратно долетел до букв
 
 // title: где на странице стоят буквы имени, signs: надписи на табличках, about: что написано на табличке Шуши, facts: на указателях у домика.
 // onStep: номер этапа загрузки, onPoke: ткнули в Шушу, onStroke: мышка легла на него или ушла, onFlip: крутанули букву,
+// onBlock: что с башней: навелись, ткнули, рухнула,
 // onFly: табличка пролетает мимо, onArrived: долетели, куда именно
-export async function createStage({ canvas: element, flags, reduced, name, title, signs, about, facts: words, onStep, onSwallowed, onPlaced, onSign, onPoke, onStroke, onFlip, onFly, onArrived }) {
+export async function createStage({ canvas: element, flags, reduced, name, title, signs, about, facts: words, onStep, onSwallowed, onPlaced, onSign, onPoke, onStroke, onFlip, onFly, onArrived, onBlock }) {
 // Даём странице нарисоваться между тяжёлыми этапами
 const stepTo = (n) => {
   onStep(n);
@@ -70,6 +73,9 @@ scene.add(placard.root);
 const planet = createPlanet({ newYear: flags.newYear, weak });
 planet.root.position.y = -DROP;
 scene.add(planet.root);
+const blocks = createBlocks({ newYear: flags.newYear, weak });
+blocks.radius = RADIUS * HILL;
+scene.add(blocks.root);
 const post = createPost(renderer, words, { weak, newYear: flags.newYear }, planet.uPixel);
 planet.root.add(post.root);
 const stick = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
@@ -119,7 +125,7 @@ let pointing = false, nodding = false;
 let mood = null; // sleep: спит, purr: млеет, sulk: отвернулся, stars: смотрит на звёзды
 let trip = 0, rate = 1, fall = 0, speedy = 0, popped = -9, passed = false; // trip: секунды перелёта, rate: его темп, fall: насколько опустилась камера
 const inFlight = () => phase === "dive" || phase === "rise" || phase === "ride" || phase === "leap";
-const onPlanet = () => phase === "about" || phase === "experience" || phase === "job";
+const onPlanet = () => phase === "about" || phase === "experience" || phase === "job" || phase === "stack";
 const atHome = () => phase === "home" || onPlanet() || inFlight(); // вступление уже позади
 let fallen = -9; // когда табличка Шуши скрылась за экраном
 let hanging = null, startled = -9; // hanging: где висит табличка, в пикселях
@@ -132,7 +138,7 @@ let blinkAt = 2, waveFrom = 0.7, waveUntil = 3.4, dropped = false, settled = 0;
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 90);
 const FIRST = name.indexOf("vadim"); // с какой буквы начинается заголовок раздела
 const PLANE = 0.95; // глубина, на которой стоит имя: впереди лап, чтобы они не закрывали буквы
-let view, far, job, hub, guide, page, aside = 0, unit = 1; // page: разметка имени, far: то же для планеты, unit: пикселей в единице сцены, aside: насколько Шуша отошёл от середины
+let view, far, job, hub, perch, guide, page, aside = 0, unit = 1; // page: разметка имени, far: то же для планеты, unit: пикселей в единице сцены, aside: насколько Шуша отошёл от середины
 function applyQuality(level) {
   setFurDetail(level.fur);
   if (sun.shadow.mapSize.x !== level.shadow) {
@@ -187,9 +193,12 @@ function place() {
     const floor = h * (narrow ? 0.44 : 0.765), back = far.d * clamp((3 * far.unit) / (floor - 160), 1, 1.2); // над головой должна влезть реплика
     job = { x: narrow ? w / 2 : w * 0.3, top: floor, d: back, unit: h / (0.49866 * (back - PLANE)) };
     plantDeck(w, h);
+    // Башня с Шушей наверху: над головой остаётся место для реплики
+    const base = h * (narrow ? 0.515 : 0.87), tiny = (base - (narrow ? (h < 700 ? 126 : 146) : h < 480 ? 92 : 148)) / (blocks.tall + 3.2);
+    perch = { d: h / (0.49866 * tiny) + PLANE, x: narrow ? w / 2 : w * 0.3, top: base, unit: tiny };
     layHub(w, h, narrow);
     layGuide(w, h, narrow);
-    if (dressed) planet.root.scale.setScalar(dressed === "experience" ? hub.hill : 1);
+    if (dressed) planet.root.scale.setScalar(sized(dressed));
     sign.root.position.z = PLANE;
     const want = Math.min(page.x + 1.25 * body, w - 12 - width) + width / 2;
     const x = Math.min(page.x + letters.stand((want - page.x) / unit) * unit, w - 8 - width / 2);
@@ -221,7 +230,7 @@ function plantPost(w, h) {
 // Текущая привязка сцены к странице: в полёте плавно переходит от одного места к другому
 const frame = { x: 0, top: 0, d: 0, unit: 1 };
 function settleFrame() {
-  const spots = { home: { x: page.x, top: page.top, d: view.d }, about: far, experience: hub, job, last: job }, a = spots[route.from], b = spots[route.to];
+  const spots = { home: { x: page.x, top: page.top, d: view.d }, about: far, experience: hub, job, last: job, stack: perch }, a = spots[route.from], b = spots[route.to];
   const k = route.from === route.to ? 1 : clamp((fall - DEPTH[route.from]) / (DEPTH[route.to] - DEPTH[route.from]), 0, 1);
   frame.x = lerp(a.x, b.x, k);
   frame.top = lerp(a.top, b.top, k);
@@ -251,21 +260,51 @@ function hits(event) {
   ndc.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
   ray.setFromCamera(ndc, camera);
   ray.ray.origin.x -= phase === "home" ? aside : 0;
-  ray.ray.origin.y += fall;
+  ray.ray.origin.y += fall - (phase === "stack" ? ground() : 0);
   return ray.ray.intersectsBox(body);
+}
+// Кубик под мышкой, -1: мимо
+let touched = -1;
+function cubeAt(event) {
+  if (phase !== "stack" || event.target !== canvas) return -1;
+  ndc.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
+  ray.setFromCamera(ndc, camera);
+  return blocks.pick(ray.ray);
+}
+function feel(index) {
+  if (index === touched) return;
+  touched = index;
+  blocks.hover(index);
+  onBlock("over", blocks.cubes[index]?.key);
+}
+// Первый тычок выбирает этаж, второй выдвигает кубик, третий роняет башню
+function prod(index) {
+  const { key, floor, pulled } = blocks.cubes[index];
+  if (blocks.selected !== floor) return onBlock("floor", key, floor);
+  if (reduced.matches) return;
+  if (!pulled) { blocks.pull(index); v.swing += 4; return onBlock("warn"); }
+  feel(-1);
+  if (blocks.yank(index)) onBlock("yank");
 }
 addEventListener("pointermove", (event) => {
   pointer.x = (event.clientX / innerWidth) * 2 - 1;
   pointer.y = 1 - (event.clientY / innerHeight) * 2;
   const shushaHit = hits(event);
+  if (phase === "stack") {
+    const cube = shushaHit ? -1 : cubeAt(event);
+    canvas.style.cursor = shushaHit || cube >= 0 ? "pointer" : "";
+    if (event.pointerType === "mouse") { feel(cube); onStroke(shushaHit && event.target === canvas); }
+    return;
+  }
   if (stands()) letters.hover(...(shushaHit ? [0, 99] : onName(event)));
   if (stands() && event.pointerType === "mouse") onStroke(shushaHit && event.target === canvas);
   canvas.style.cursor = shushaHit || (stands() && letters.pick(...onName(event))) ? "pointer" : "";
 });
-document.documentElement.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; letters.hover(0, 99); onStroke(false); });
+document.documentElement.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; letters.hover(0, 99); onStroke(false); feel(-1); });
 canvas.addEventListener("click", (event) => {
   const hit = hits(event);
   if (hit && stands()) onPoke();
+  if (phase === "stack" && !hit) { const cube = cubeAt(event); if (cube >= 0) prod(cube); return; }
   if (reduced.matches) return;
   if (!hit) {
     const letter = stands() && letters.pick(...onName(event));
@@ -284,10 +323,17 @@ canvas.addEventListener("click", (event) => {
 // Приземлился: на снегу идёт волна, на главной буквы подпрыгивают кто как
 function land(speed) {
   landed = time;
-  if (onPlanet()) planet.hit(time, Math.min(0.2, speed * 0.03), false);
+  if (onPlanet()) thump(Math.min(0.2, speed * 0.03));
   else if (phase === "intro") floor.ripple(time, Math.min(0.36, speed * 0.085));
   else if (phase === "home") letters.land(Math.min(1, speed / 9), aside);
 }
+
+// Ударил лапами: на планете взлетает снег, а башня качается
+function thump(power) {
+  if (dressed === "stack" && blocks.height) blocks.thud(power * 0.9);
+  else planet.hit(time, power, false);
+}
+const sized = (where) => (where === "experience" ? hub.hill : where === "stack" ? HILL : 1);
 
 // ---------- Перелёт ----------
 const away = new THREE.Vector3(); // где Шуша в полёте относительно камеры
@@ -360,7 +406,9 @@ function spray(dt, power = deck.lead) {
 }
 // Где сейчас относительно камеры то, что стоит на глубине depth
 const shiftX = (depth) => slant * (depth - fall), shiftY = (depth) => fall - depth;
-const ground = () => planet.ground * planet.root.scale.x; // высота снега под лапами, холмик трассы меньше планеты
+// Высота под лапами: верх башни или снег, холмик трассы меньше планеты
+const ground = () => (dressed === "stack" && blocks.height ? BASE + blocks.height : planet.ground * planet.root.scale.x);
+const round = () => (route.from === "stack" || route.to === "stack" ? 7 : 4.4); // насколько отойти вперёд, чтобы облететь планету
 // Прежнее место уже скрылось, нового ещё не видно: переодеваем планету. share: какая доля пути пройдена
 function swap(share) {
   const { from, to } = route;
@@ -375,7 +423,7 @@ function rise(dt) {
   trip += dt * rate;
   const { from, to } = route, home = to === "home", riding = from === "job", low = ground(), { root } = rider;
   if (at(0.001)) v.press += 8;
-  if (at(0.3)) planet.hit(time, 0.6, false);
+  if (at(0.3)) thump(0.6);
   const up = trip - 0.3;
   away.set(0, low, 0);
   if (up > 0) {
@@ -383,7 +431,7 @@ function rise(dt) {
     away.z = 1.4 * Math.sin(Math.min(1, up / 1.1) * Math.PI);
   }
   if (home) away.x = aside * smootherstep(up, 0.3, 1.1);
-  else away.z += 4.4 * smootherstep(trip, 0.55, 0.9) * (1 - smootherstep(trip, 1.16, 1.4)); // планета пролетает за спиной
+  else away.z += round() * smootherstep(trip, 0.55, 0.9) * (1 - smootherstep(trip, 1.16, 1.4)); // планета пролетает за спиной
   s.wind = damp(s.wind, up > 0 && trip < 1.2 ? (riding ? 0.8 : -0.35) : 0, 10, dt);
   fall = lerp(DEPTH[from], DEPTH[to], smootherstep(trip, 0.36, 1.36));
   swap(0.35);
@@ -430,7 +478,7 @@ function ride(dt) {
       post.take(stop);
     }
     if (from === "home") letters.land(0.9, aside);
-    else planet.hit(time, 0.5, false);
+    else thump(0.5);
   }
   const up = smootherstep(trip, 0.3, 0.9), end = clamp((trip - 2.36) / (RIDE - 2.36), 0, 1);
   away.set(from === "home" ? aside : 0, from === "home" ? 0 : ground(), 0);
@@ -438,7 +486,7 @@ function ride(dt) {
   away.y += Math.sin(clamp((trip - 0.3) / 0.6, 0, 1) * Math.PI) * 0.9;
   // Облетает планету спереди, а не насквозь: вниз ту, с которой уехал, вверх ту, к которой приехал
   if (uphill) away.z += 4.4 * smootherstep(trip, 1.2, 1.6) * (1 - smootherstep(trip, 2.1, 2.5));
-  else if (from !== "home") away.z += 4.4 * smootherstep(trip, 0.4, 0.75) * (1 - smootherstep(trip, 1.1, 1.6));
+  else if (from !== "home") away.z += round() * smootherstep(trip, 0.4, 0.75) * (1 - smootherstep(trip, 1.1, 1.6));
   surf(smootherstep(trip, 0.6, 1) * (1 - smootherstep(trip, 2.15, 2.5)), uphill ? -1 : 1);
   fall = lerp(DEPTH[from], DEPTH.job, smootherstep(trip, 0.5, 2.5));
   swap(0.5);
@@ -468,26 +516,26 @@ function touchdown(power) {
   v.press += 9;
   v.swing += 5;
   landed = time;
-  planet.hit(time, power, false);
+  thump(power);
 }
 
-// Прыжок с букв или от домика вниз, к началу трассы
+// Прыжок вниз: к началу трассы или на башню
 const LEAP = 1.9;
 function leap(dt) {
   const was = trip, at = (moment) => was < moment && trip >= moment, home = route.from === "home";
   trip += dt;
   if (at(0.001)) { v.press += 8; v.swing += 4; }
-  if (at(0.3)) { if (home) letters.land(0.9, aside); else planet.hit(time, 0.6, false); }
+  if (at(0.3)) { if (home) letters.land(0.9, aside); else thump(0.6); }
   const jump = clamp((trip - 0.3) / 0.6, 0, 1), far = smootherstep(jump, 0, 1), end = clamp((trip - 1.5) / (LEAP - 1.5), 0, 1);
   away.set(home ? aside * (1 - jump) : 0, lerp(home ? 0 : ground(), 1.2, far) + Math.sin(jump * Math.PI) * 1.2, 1.4 * far);
-  if (!home) away.z += 4.4 * smootherstep(trip, 0.4, 0.75) * (1 - smootherstep(trip, 1, 1.45));
-  fall = lerp(DEPTH[route.from], DEPTH.experience, smootherstep(trip, 0.5, 1.75));
+  if (!home) away.z += round() * smootherstep(trip, 0.4, 0.75) * (1 - smootherstep(trip, 1, 1.45));
+  fall = lerp(DEPTH[route.from], DEPTH[route.to], smootherstep(trip, 0.5, 1.75));
   swap(0.55);
   away.lerp(spare.set(0, ground(), 0), end * end);
   s.wind = damp(s.wind, trip > 0.4 && trip < 1.7 ? 0.9 : 0, 10, dt);
   if (trip < LEAP) return;
   touchdown(0.7);
-  arrive("experience");
+  arrive(route.to);
 }
 
 // ---------- Трасса: холмик Шуши, лыжня и четыре планетки со стрелками ----------
@@ -574,8 +622,9 @@ function dressPlanet(where) {
   planetAt = DEPTH[where];
   dressed = where;
   if (where === "job") { site = stop; plaque = rider; }
-  planet.dress(where === "job" ? site : where === "about" ? -1 : -2);
-  planet.root.scale.setScalar(where === "experience" ? hub.hill : 1);
+  planet.dress(where === "job" ? site : where === "about" ? -1 : -2, where === "stack");
+  planet.root.scale.setScalar(sized(where));
+  if (where === "stack") blocks.reset();
   post.root.visible = where === "about";
 }
 function arrive(where) {
@@ -600,8 +649,8 @@ function chart(from, to) {
     here = "last";
     if (uphill) DEPTH.last = DEPTH.job + GAP;
     else { DEPTH.last = DEPTH.job; DEPTH.job += GAP; }
-  } else if (to === "home" || to === "about") { if (from === "experience" || from === "job") DEPTH[from] = DEPTH[to] + GAP; }
-  else if (from === "job") DEPTH.job = DEPTH.experience + GAP;
+  } else if (to === "home" || to === "about") { if (from === "experience" || from === "job" || from === "stack") DEPTH[from] = DEPTH[to] + GAP; }
+  else if (from === "job") DEPTH.job = DEPTH[to] + GAP;
   else DEPTH[to] = DEPTH[from] + GAP;
   fall = DEPTH[here];
   if (here !== "home") planetAt = fall;
@@ -626,6 +675,15 @@ function step(dt, still) {
   else if (phase === "leap") leap(dt);
   else trail.step(dt, tail, 0, flow, 0);
   if (inFlight()) { gone.y += fall - before; gone.x -= slant * (fall - before); }
+  // Башня рухнула: Шуша летит вниз. Собирается: он подпрыгивает, и под него въезжает этаж
+  if (dressed === "stack") {
+    const before = ground(), news = phase === "stack" ? blocks.step(dt) : "";
+    s.hop = Math.max(0, s.hop - (ground() - before));
+    if (news === "fall") { v.hop = 1.6; planet.hit(time, 0.9, false); }
+    if (news === "hop") { v.hop = 5.4; s.hop = Math.max(s.hop, 0.01); v.press += 2; }
+    if (phase === "stack") s.wind = damp(s.wind, blocks.falling && s.hop > 0.3 ? 1 : 0, 10, dt);
+    if (news) onBlock(news);
+  }
   // Воткнутая доска дрожит и затихает
   deck.kick += (-deck.sway * 190 - deck.kick * 8) * dt;
   deck.sway += deck.kick * dt;
@@ -687,7 +745,7 @@ function step(dt, still) {
   s.look.y = damp(s.look.y, phase === "pull" ? 0.35 : s.point > 0.05 ? -0.5 : eye.y, calm, dt);
   s.show = damp(s.show, hanging && sign.shown && time - startled > 0.4 ? 1 : 0, 6, dt); // сначала вздрогнул, потом показывает
   if (phase !== "dive") s.kick = damp(s.kick, phase === "leap" && trip > 0.5 && trip < 1.6 ? 0.22 : 0, 8, dt); // в прыжке лапки болтаются
-  s.panic = damp(s.panic, (phase === "pull" && pulled > 0.35) || (phase === "dive" && trip > 1.7) || time - startled < 0.35 ? 1 : 0, 9, dt);
+  s.panic = damp(s.panic, (phase === "pull" && pulled > 0.35) || (phase === "dive" && trip > 1.7) || time - startled < 0.35 || (phase === "stack" && blocks.falling) ? 1 : 0, 9, dt);
 
   // Табличка ждёт, пока Шуша встанет на буквы. Повисла: он вздрагивает и что-то говорит
   if (atHome() && (still || time - homeAt > 1.7) && sign.step(dt, still)) {
@@ -770,7 +828,7 @@ function draw(dt, still) {
     else if (onPlanet()) {
       // Выпрыгнул из сугроба: доворачивается с головы на лапы и отряхивается
       const u = still ? 1 : clamp((time - popped) / 0.62, 0, 1);
-      root.position.x = 0;
+      root.position.x = phase === "stack" ? blocks.sway : 0;
       root.position.y += ground() + bury * (1 - u) ** 2 - fall;
       root.rotation.x = u < 1 ? Math.PI * (1 + smoothstep(u, 0, 1)) : 0;
     } else {
@@ -791,7 +849,9 @@ function draw(dt, still) {
     }
     planet.root.position.set(shiftX(planetAt), -planetAt, 0);
     planet.root.visible = Boolean(dressed) && Math.abs(fall - planetAt) < DROP * 0.66;
-    if (planet.root.visible) { planet.update(t, floor.lamp); post.pose(t); if (dressed === "experience") floor.lamp.intensity = 0; }
+    blocks.root.visible = planet.root.visible && dressed === "stack";
+    if (blocks.root.visible) { blocks.root.position.set(shiftX(planetAt), BASE - planetAt, 0); blocks.pose(t, dt); }
+    if (planet.root.visible) { planet.update(t, floor.lamp); post.pose(t); if (dressed === "experience" || dressed === "stack") floor.lamp.intensity = 0; }
     placard.pose(letters.under(placard.x));
     s.grip.angle = Math.atan2(placard.grip.x - aside - 0.86, 1.1 - placard.grip.y);
     s.grip.reach = clamp(Math.hypot(placard.grip.x - aside - 0.86, 1.1 - placard.grip.y) / 0.62, 1, 1.6);
@@ -856,7 +916,7 @@ function draw(dt, still) {
     floor.bank.visible = true;
   } else {
     // Тени пересчитываем, только когда кто-то шевелится
-    renderer.shadowMap.needsUpdate = stale || (dressed === "job" && (planet.busy || Math.abs(buried - (planet.playing ? 1 : 0)) > 0.002)) || (phase === "about" && post.busy) || (phase === "home" && letters.busy) || (phase === "intro" || s.hop < 4) && ( s.hop > 0 || Math.abs(s.press) > 0.01 || s.wave > 0.01 || s.point > 0.01 || (s.show > 0.01 && s.show < 0.99) || time - landed < 4 || inFlight() || time - popped < 2 || (s.turn > 0.01 && s.turn < 0.99) || Boolean(placard.hand) || placard.flying);
+    renderer.shadowMap.needsUpdate = stale || (dressed === "stack" && blocks.busy) || (dressed === "job" && (planet.busy || Math.abs(buried - (planet.playing ? 1 : 0)) > 0.002)) || (phase === "about" && post.busy) || (phase === "home" && letters.busy) || (phase === "intro" || s.hop < 4) && ( s.hop > 0 || Math.abs(s.press) > 0.01 || s.wave > 0.01 || s.point > 0.01 || (s.show > 0.01 && s.show < 0.99) || time - landed < 4 || inFlight() || time - popped < 2 || (s.turn > 0.01 && s.turn < 0.99) || Boolean(placard.hand) || placard.flying);
     stale = false;
     renderer.render(scene, camera);
   }
@@ -905,10 +965,11 @@ return {
   // Откуда идёт хвостик реплики и с какой стороны облачко: сбоку от лица, а на телефоне от макушки
   // left: на главной говорит влево, чтобы не закрывать табличку справа
   mouth(left) {
-    const here = phase === "home" ? aside : 0, above = phase === "job" || phase === "experience"; // там справа рассказ, слева высотка, поэтому облачко над головой
+    const here = phase === "home" ? aside : 0, above = phase === "job" || phase === "experience" || phase === "stack"; // там справа рассказ, слева высотка, поэтому облачко над головой
     if (camera.aspect < 1 || above) spot.set(flags.newYear ? -0.25 : 0, flags.newYear ? 2.75 : 2.6, 0.3);
     else spot.set(atHome() && !left ? 0.95 : -0.98, atHome() ? 1.78 : 1.55, 0.4); // на главной повыше, под облачком стоит табличка
     if (atHome()) { spot.x += here; spot.y -= fall; }
+    if (phase === "stack") spot.y += ground();
     spot.project(camera);
     return { over: above, right: atHome() && !left, x: ((spot.x + 1) / 2) * innerWidth, y: ((1 - spot.y) / 2) * innerHeight };
   },
@@ -955,6 +1016,15 @@ return {
   // Трасса: где на экране планетки со стрелками. aim: на какую стрелку навёлся гость, -1: ни на какую
   get stops() { return hub.slots; },
   aim(index) { over = phase !== "job" || index < 0 || index === ALL ? index : index > site ? AHEAD[site] : BEHIND[site]; },
+  // Башня: какой этаж выехал, какой кубик подсвечен, уронить всю. cubes и tower: для проверок
+  floor(index) { blocks.select(index); },
+  cube(key) { blocks.hover(blocks.cubes.findIndex((cube) => cube.key === key)); },
+  topple() {
+    const low = blocks.cubes.map((_, i) => i).filter((i) => blocks.cubes[i].floor < 2);
+    return phase === "stack" && s.hop < 0.02 && blocks.yank(low[Math.floor(Math.random() * low.length)]);
+  },
+  get cubes() { return blocks.cubes.map(({ key, floor, pos }) => ({ key, floor, ...box([pos.clone().add(blocks.root.position)]) })); },
+  get tower() { return { whole: blocks.whole, height: blocks.height, hop: s.hop }; },
   // Гость навёлся на место работы, и оно оживает
   glance(on) { noticed = on ? words.length : -1; codeUntil = on ? Infinity : 0; },
   // Гость навёлся на указатель или домик, null: ушёл. Указатель «Дом» и сам домик заодно
@@ -991,7 +1061,7 @@ return {
   },
   // Можно ли сейчас улететь: Шуша уже стоит и свободен
   get free() { return stands() && dropped && s.hop < 0.02 && !placard.hand && !(phase === "home" && placard.flying); },
-  // where: "home", "about", "experience" или "job", тогда stop: номер места. brief: полёт быстрее, сугроб тот же, now: сразу оказаться там
+  // where: "home", "about", "experience", "stack" или "job", тогда stop: номер места. brief: полёт быстрее, сугроб тот же, now: сразу оказаться там
   travel(where, { brief = false, now = false, stop: next = stop } = {}) {
     mood = null;
     pointing = nodding = false;
@@ -1021,7 +1091,7 @@ return {
     // Буквы летят только между главной и планетой, иначе они уже стоят там, куда он вернётся
     if (named(where)) letters.go(where === "about" ? "title" : "home", now || !named(from));
     if (!now) {
-      phase = where === "job" ? "ride" : where === "experience" && from !== "job" ? "leap" : where === "about" && from === "home" ? "dive" : "rise";
+      phase = where === "job" ? "ride" : (where === "experience" || where === "stack") && from !== "job" ? "leap" : where === "about" && from === "home" ? "dive" : "rise";
       return;
     }
     dropped = true;

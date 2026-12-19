@@ -599,6 +599,43 @@ body:not(.ready) .begin { display: none; }
 }
 @media (min-aspect-ratio: 1/1) and (max-width: 1300px) { .reel button { font-size: 0.75rem; letter-spacing: -0.02em; } }
 @media (prefers-reduced-motion: reduce) { .reel img { transition: none; } }
+/* ---------- Стек: вкладки по этажам башни и список под ними ---------- */
+#stack .stop { top: max(110px, calc(50% - 285px)); translate: none; width: min(38%, 560px); } /* верх на месте, какой бы длины ни был список */
+.floors { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; border: 0; }
+.floors legend, .floors input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.floors label { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.floors span { display: grid; place-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255 / 0.12); color: rgb(255 255 255 / 0.78); font-weight: 700; transition: background 0.25s, color 0.25s; }
+.floors label:hover span { color: #fff; background: rgb(255 255 255 / 0.2); }
+.floors input:checked + span { background: var(--ink); color: #14121a; }
+.floors input:focus-visible + span, .topple:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.lists > div { display: none; }
+.lists > .on { display: block; animation: open-up 0.45s var(--out); }
+.lists ul { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lists li { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 9px; background: rgb(255 255 255 / 0.07); color: rgb(255 255 255 / 0.8); font-size: 0.9375rem; font-weight: 500; transition: background 0.2s; }
+.lists li.main { background: rgb(255 255 255 / 0.15); color: #fff; font-weight: 700; }
+.lists li.main:hover, .lists li.hot { background: rgb(255 255 255 / 0.3); }
+.lists svg { flex: none; width: 17px; height: 17px; }
+.topple { min-height: 44px; margin-top: 18px; padding: 0 20px; border: 0; border-radius: 99px; background: #8a4b26; color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background 0.2s; -webkit-tap-highlight-color: transparent; }
+.topple:hover { background: #a65c31; }
+body:not(.ready) .topple { display: none; }
+@media (min-aspect-ratio: 1/1) and (max-height: 860px) {
+  .lists li { min-height: 28px; padding: 0 10px; font-size: 0.875rem; }
+  .lists ul { gap: 6px; margin-top: 10px; }
+  .floors { margin-top: 14px; }
+  .floors span { min-height: 36px; padding: 0 13px; font-size: 0.9375rem; }
+  #stack .stop p { margin-top: 10px; line-height: 1.45; }
+  #stack .stop h1 { font-size: 2.25rem; }
+  .topple { margin-top: 14px; min-height: 40px; }
+  #stack .stop { top: max(84px, calc(50% - 240px)); }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 620px) { #stack .stop { max-height: calc(100% - 92px); overflow: hidden auto; scrollbar-width: none; top: 76px; } }
+@media (max-aspect-ratio: 1/1) {
+  #stack .stop { width: auto; top: 56%; }
+  #stack .lead { display: none; }
+  .floors { gap: 7px; margin-top: 14px; }
+  .floors span { min-height: 42px; padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .topple { display: none; } }
 @keyframes open-up { from { opacity: 0; transform: translateY(0.8em); } }
 @media (max-aspect-ratio: 1/1) {
   .ready #experience h1, .ready #experience p { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
